@@ -8,21 +8,66 @@
 </head>
 <body class="clock-page">
   <main class="clock-card">
-    <div class="clock-label"><span class="status-dot" aria-hidden="true"></span>Часы в реальном времени</div>
-    <h1>Текущее время</h1>
-    <p id="time" aria-live="off"></p>
-    <p id="greeting"></p>
-    <div id="date"></div>
-    <div class="clock-controls">
-      <button id="toggle-time" type="button">Скрыть время</button>
-      <button id="toggle-date" type="button">Скрыть дату</button>
+    <header class="clock-header">
+      <div class="brand">
+        <span class="brand-symbol" aria-hidden="true"><span></span></span>
+        <div class="brand-copy">
+          <span class="brand-name">ASTRA</span>
+          <span class="brand-caption">PERSONAL TIMEKEEPER</span>
+        </div>
+      </div>
+      <div class="live-status"><span class="status-dot" aria-hidden="true"></span>LIVE</div>
+    </header>
+
+    <div class="clock-content">
+      <section class="time-panel" aria-label="Текущее время">
+        <p class="eyebrow">ВАШЕ ВРЕМЯ СЕЙЧАС</p>
+        <h1 id="time" aria-live="off"></h1>
+        <p id="greeting"></p>
+        <div class="date-line">
+          <span class="date-icon" aria-hidden="true"></span>
+          <div id="date"></div>
+        </div>
+        <div class="clock-controls">
+          <button id="toggle-time" type="button" aria-controls="time clock-dial" aria-expanded="true">
+            <span class="button-icon" aria-hidden="true">◉</span>
+            <span>Скрыть время</span>
+          </button>
+          <button id="toggle-date" type="button" aria-controls="date" aria-expanded="true">
+            <span class="button-icon" aria-hidden="true">◷</span>
+            <span>Скрыть дату</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="clock-dial" id="clock-dial" role="img" aria-label="Аналоговые часы">
+        <span class="dial-number number-12">12</span>
+        <span class="dial-number number-3">3</span>
+        <span class="dial-number number-6">6</span>
+        <span class="dial-number number-9">9</span>
+        <span class="hand hand-hour" id="hour-hand"></span>
+        <span class="hand hand-minute" id="minute-hand"></span>
+        <span class="hand hand-second" id="second-hand"></span>
+        <span class="dial-center"></span>
+      </div>
     </div>
+
+    <footer class="clock-footer">
+      <span class="footer-line"></span>
+      <span>СИНХРОНИЗИРОВАНО С УСТРОЙСТВОМ</span>
+      <span id="timezone"></span>
+    </footer>
   </main>
 
   <script>
     const timeElement = document.getElementById("time");
     const greetingElement = document.getElementById("greeting");
     const dateElement = document.getElementById("date");
+    const timezoneElement = document.getElementById("timezone");
+    const clockDial = document.getElementById("clock-dial");
+    const hourHand = document.getElementById("hour-hand");
+    const minuteHand = document.getElementById("minute-hand");
+    const secondHand = document.getElementById("second-hand");
     const toggleTimeButton = document.getElementById("toggle-time");
     const toggleDateButton = document.getElementById("toggle-date");
 
@@ -36,22 +81,36 @@
       const now = new Date();
       timeElement.textContent = now.toLocaleTimeString("ru-RU");
       greetingElement.textContent = sayHello(now.getHours());
+      const seconds = now.getSeconds();
+      const minutes = now.getMinutes();
+      const hours = now.getHours() % 12;
+
+      hourHand.style.setProperty("--angle", `${(hours + minutes / 60) * 30}deg`);
+      minuteHand.style.setProperty("--angle", `${(minutes + seconds / 60) * 6}deg`);
+      secondHand.style.setProperty("--angle", `${seconds * 6}deg`);
+
       dateElement.textContent = new Intl.DateTimeFormat("ru-RU", {
         weekday: "long",
         day: "numeric",
         month: "long",
         year: "numeric"
       }).format(now);
+      timezoneElement.textContent = new Intl.DateTimeFormat().resolvedOptions().timeZone;
     }
 
     toggleTimeButton.addEventListener("click", () => {
       timeElement.hidden = !timeElement.hidden;
-      toggleTimeButton.textContent = timeElement.hidden ? "Показать время" : "Скрыть время";
+      clockDial.hidden = timeElement.hidden;
+      toggleTimeButton.querySelector("span:last-child").textContent =
+        timeElement.hidden ? "Показать время" : "Скрыть время";
+      toggleTimeButton.setAttribute("aria-expanded", String(!timeElement.hidden));
     });
 
     toggleDateButton.addEventListener("click", () => {
       dateElement.hidden = !dateElement.hidden;
-      toggleDateButton.textContent = dateElement.hidden ? "Показать дату" : "Скрыть дату";
+      toggleDateButton.querySelector("span:last-child").textContent =
+        dateElement.hidden ? "Показать дату" : "Скрыть дату";
+      toggleDateButton.setAttribute("aria-expanded", String(!dateElement.hidden));
     });
 
     updateClock();
