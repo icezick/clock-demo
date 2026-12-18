@@ -7,13 +7,16 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="clock-page">
-  <main>
+  <main class="clock-card">
+    <div class="clock-label"><span class="status-dot" aria-hidden="true"></span>Часы в реальном времени</div>
     <h1>Текущее время</h1>
     <p id="time" aria-live="off"></p>
     <p id="greeting"></p>
     <div id="date"></div>
-    <button id="toggle-time" type="button">Скрыть время</button>
-    <button id="toggle-date" type="button">Скрыть дату</button>
+    <div class="clock-controls">
+      <button id="toggle-time" type="button">Скрыть время</button>
+      <button id="toggle-date" type="button">Скрыть дату</button>
+    </div>
   </main>
 
   <script>
