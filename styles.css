@@ -1,0 +1,64 @@
+body.functions-page {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f3f5f9;
+  color: #202638;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+.functions-page main {
+  width: min(560px, calc(100% - 40px));
+  padding: 32px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 16px 48px #20263814;
+}
+
+.functions-page h1 { margin-top: 0; }
+.functions-page h2 { margin-bottom: 8px; font-size: 1.1rem; }
+.functions-page .result {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #f3f5f9;
+  font-family: ui-monospace, monospace;
+}
+
+.functions-page section + section { margin-top: 24px; }
+
+body.clock-page {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #101827;
+  color: #f4f7fb;
+  font-family: system-ui, sans-serif;
+}
+
+.clock-page main { text-align: center; }
+.clock-page h1 { margin: 0 0 12px; font-size: 1rem; font-weight: 500; color: #aab7ca; }
+.clock-page #time {
+  margin: 0;
+  font-size: clamp(4rem, 16vw, 9rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.clock-page #greeting { margin: 0 0 8px; font-size: 1.4rem; }
+.clock-page #date { margin-top: 8px; color: #aab7ca; font-size: 1.1rem; }
+.clock-page #toggle-time,
+.clock-page #toggle-date {
+  margin-top: 24px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #dce7f7;
+  color: #202638;
+  font: inherit;
+  cursor: pointer;
+}
+.clock-page #toggle-time:focus-visible,
+.clock-page #toggle-date:focus-visible { outline: 3px solid #8db9ff; outline-offset: 3px; }

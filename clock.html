@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Часы</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="clock-page">
+  <main>
+    <h1>Текущее время</h1>
+    <p id="time" aria-live="off"></p>
+    <p id="greeting"></p>
+    <div id="date"></div>
+    <button id="toggle-time" type="button">Скрыть время</button>
+    <button id="toggle-date" type="button">Скрыть дату</button>
+  </main>
+
+  <script>
+    const timeElement = document.getElementById("time");
+    const greetingElement = document.getElementById("greeting");
+    const dateElement = document.getElementById("date");
+    const toggleTimeButton = document.getElementById("toggle-time");
+    const toggleDateButton = document.getElementById("toggle-date");
+
+    function sayHello(hour) {
+      if (hour < 12) return "Доброе утро";
+      if (hour < 18) return "Добрый день";
+      return "Добрый вечер";
+    }
+
+    function updateClock() {
+      const now = new Date();
+      timeElement.textContent = now.toLocaleTimeString("ru-RU");
+      greetingElement.textContent = sayHello(now.getHours());
+      dateElement.textContent = new Intl.DateTimeFormat("ru-RU", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(now);
+    }
+
+    toggleTimeButton.addEventListener("click", () => {
+      timeElement.hidden = !timeElement.hidden;
+      toggleTimeButton.textContent = timeElement.hidden ? "Показать время" : "Скрыть время";
+    });
+
+    toggleDateButton.addEventListener("click", () => {
+      dateElement.hidden = !dateElement.hidden;
+      toggleDateButton.textContent = dateElement.hidden ? "Показать дату" : "Скрыть дату";
+    });
+
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
