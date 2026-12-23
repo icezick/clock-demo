@@ -52,6 +52,49 @@
       </div>
     </div>
 
+    <section class="weather-card" id="weather" aria-labelledby="weather-heading" aria-busy="true">
+      <div class="weather-main">
+        <div class="weather-copy">
+          <p class="eyebrow">ПОГОДА СЕЙЧАС</p>
+          <h2 id="weather-heading">Набережные Челны</h2>
+          <p class="weather-status" id="weather-status" role="status" aria-live="polite">
+            Загружаем текущую погоду…
+          </p>
+        </div>
+        <div class="weather-current">
+          <span class="weather-icon" id="weather-icon" aria-hidden="true">◌</span>
+          <div class="weather-temperature" id="weather-temperature">--°</div>
+          <div class="weather-description" id="weather-description">Загрузка</div>
+        </div>
+      </div>
+      <div class="weather-details">
+        <div class="weather-detail">
+          <span class="detail-icon" aria-hidden="true">↗</span>
+          <span class="detail-label">Ощущается как</span>
+          <strong id="weather-feels-like">—</strong>
+        </div>
+        <div class="weather-detail">
+          <span class="detail-icon" aria-hidden="true">◌</span>
+          <span class="detail-label">Влажность</span>
+          <strong id="weather-humidity">—</strong>
+        </div>
+        <div class="weather-detail">
+          <span class="detail-icon" aria-hidden="true">〰</span>
+          <span class="detail-label">Ветер</span>
+          <strong id="weather-wind">—</strong>
+        </div>
+      </div>
+      <div class="weather-footer">
+        <span>Данные Open-Meteo</span>
+        <div class="weather-actions">
+          <button id="refresh-weather" type="button">Обновить</button>
+          <button id="use-location" type="button" aria-label="Показать погоду по моей геолокации">
+            Моя геолокация
+          </button>
+        </div>
+      </div>
+    </section>
+
     <footer class="clock-footer">
       <span class="footer-line"></span>
       <span>СИНХРОНИЗИРОВАНО С УСТРОЙСТВОМ</span>
@@ -70,6 +113,51 @@
     const secondHand = document.getElementById("second-hand");
     const toggleTimeButton = document.getElementById("toggle-time");
     const toggleDateButton = document.getElementById("toggle-date");
+    const weatherCard = document.getElementById("weather");
+    const weatherHeading = document.getElementById("weather-heading");
+    const weatherStatus = document.getElementById("weather-status");
+    const weatherIcon = document.getElementById("weather-icon");
+    const weatherTemperature = document.getElementById("weather-temperature");
+    const weatherDescription = document.getElementById("weather-description");
+    const weatherFeelsLike = document.getElementById("weather-feels-like");
+    const weatherHumidity = document.getElementById("weather-humidity");
+    const weatherWind = document.getElementById("weather-wind");
+    const refreshWeatherButton = document.getElementById("refresh-weather");
+    const useLocationButton = document.getElementById("use-location");
+    const defaultWeatherCity = "Набережные Челны";
+    let weatherLocation = null;
+    let weatherRequestId = 0;
+
+    const weatherDescriptions = {
+      0: ["Ясное небо", "☀"],
+      1: ["Преимущественно ясно", "🌤"],
+      2: ["Переменная облачность", "⛅"],
+      3: ["Пасмурно", "☁"],
+      45: ["Туман", "🌫"],
+      48: ["Изморозь и туман", "🌫"],
+      51: ["Лёгкая морось", "🌦"],
+      53: ["Морось", "🌦"],
+      55: ["Сильная морось", "🌧"],
+      56: ["Ледяная морось", "🌧"],
+      57: ["Сильная ледяная морось", "🌧"],
+      61: ["Небольшой дождь", "🌧"],
+      63: ["Дождь", "🌧"],
+      65: ["Сильный дождь", "🌧"],
+      66: ["Ледяной дождь", "🌧"],
+      67: ["Сильный ледяной дождь", "🌧"],
+      71: ["Небольшой снег", "🌨"],
+      73: ["Снег", "🌨"],
+      75: ["Сильный снег", "❄"],
+      77: ["Снежная крупа", "❄"],
+      80: ["Кратковременный дождь", "🌦"],
+      81: ["Ливень", "🌧"],
+      82: ["Сильный ливень", "⛈"],
+      85: ["Снегопад", "🌨"],
+      86: ["Сильный снегопад", "❄"],
+      95: ["Гроза", "⛈"],
+      96: ["Гроза с градом", "⛈"],
+      99: ["Сильная гроза с градом", "⛈"]
+    };
 
     function sayHello(hour) {
       if (hour < 12) return "Доброе утро";
@@ -98,6 +186,105 @@
       timezoneElement.textContent = new Intl.DateTimeFormat().resolvedOptions().timeZone;
     }
 
+    function setWeatherStatus(message, isLoading) {
+      weatherStatus.textContent = message;
+      weatherCard.setAttribute("aria-busy", String(isLoading));
+    }
+
+    function describeWeather(code) {
+      const description = weatherDescriptions[code];
+      if (!description) {
+        throw new Error(`Unknown weather code: ${code}`);
+      }
+      return description;
+    }
+
+    async function loadWeather(latitude, longitude, locationName) {
+      const requestId = ++weatherRequestId;
+      setWeatherStatus("Получаем актуальные данные…", true);
+
+      const params = new URLSearchParams({
+        latitude: String(latitude),
+        longitude: String(longitude),
+        current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m",
+        temperature_unit: "celsius",
+        wind_speed_unit: "ms",
+        timezone: "auto"
+      });
+
+      try {
+        const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+        if (!response.ok) {
+          throw new Error(`Weather service returned ${response.status}`);
+        }
+
+        const data = await response.json();
+        const current = data.current;
+        if (!current || typeof current.temperature_2m !== "number" ||
+            typeof current.weather_code !== "number") {
+          throw new Error("Weather service returned incomplete current conditions");
+        }
+
+        if (requestId !== weatherRequestId) return;
+
+        const [description, icon] = describeWeather(current.weather_code);
+        const isNight = current.is_day === 0;
+        weatherLocation = { latitude, longitude, name: locationName };
+        weatherHeading.textContent = locationName;
+        weatherIcon.textContent = isNight && current.weather_code <= 1 ? "☾" : icon;
+        weatherTemperature.textContent = `${Math.round(current.temperature_2m)}°`;
+        weatherDescription.textContent = description;
+        weatherFeelsLike.textContent = typeof current.apparent_temperature === "number"
+          ? `${Math.round(current.apparent_temperature)}°`
+          : "—";
+        weatherHumidity.textContent = typeof current.relative_humidity_2m === "number"
+          ? `${current.relative_humidity_2m}%`
+          : "—";
+        weatherWind.textContent = typeof current.wind_speed_10m === "number"
+          ? `${Math.round(current.wind_speed_10m)} м/с`
+          : "—";
+        setWeatherStatus(`Обновлено: ${new Date().toLocaleTimeString("ru-RU", {
+          hour: "2-digit",
+          minute: "2-digit"
+        })}`, false);
+      } catch (error) {
+        if (requestId !== weatherRequestId) return;
+        console.error("Не удалось загрузить погоду:", error);
+        setWeatherStatus("Не удалось загрузить погоду. Проверьте подключение и нажмите «Обновить».", false);
+      }
+    }
+
+    async function loadDefaultCityWeather(statusMessage) {
+      const requestId = ++weatherRequestId;
+      setWeatherStatus(statusMessage || `Ищем город «${defaultWeatherCity}»…`, true);
+
+      try {
+        const params = new URLSearchParams({
+          name: defaultWeatherCity,
+          count: "1",
+          language: "ru",
+          format: "json"
+        });
+        const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`);
+        if (!response.ok) {
+          throw new Error(`Geocoding service returned ${response.status}`);
+        }
+
+        const data = await response.json();
+        const city = data.results && data.results[0];
+        if (!city || typeof city.latitude !== "number" || typeof city.longitude !== "number") {
+          throw new Error(`City not found: ${defaultWeatherCity}`);
+        }
+
+        if (requestId !== weatherRequestId) return;
+        await loadWeather(city.latitude, city.longitude, city.name);
+      } catch (error) {
+        if (requestId !== weatherRequestId) return;
+        console.error("Не удалось найти город для погоды:", error);
+        setWeatherStatus("Не удалось определить город. Нажмите «Моя геолокация» или повторите попытку.", false);
+      }
+    }
+
     toggleTimeButton.addEventListener("click", () => {
       timeElement.hidden = !timeElement.hidden;
       clockDial.hidden = timeElement.hidden;
@@ -113,8 +300,53 @@
       toggleDateButton.setAttribute("aria-expanded", String(!dateElement.hidden));
     });
 
+    refreshWeatherButton.addEventListener("click", () => {
+      if (weatherLocation) {
+        loadWeather(weatherLocation.latitude, weatherLocation.longitude, weatherLocation.name);
+      } else {
+        loadDefaultCityWeather();
+      }
+    });
+
+    useLocationButton.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        loadDefaultCityWeather(`Браузер не поддерживает геолокацию. Загружаем погоду для ${defaultWeatherCity}…`);
+        return;
+      }
+
+      const requestId = ++weatherRequestId;
+      useLocationButton.disabled = true;
+      setWeatherStatus("Ожидаем разрешение на геолокацию…", true);
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          useLocationButton.disabled = false;
+          if (requestId !== weatherRequestId) return;
+          loadWeather(
+            position.coords.latitude,
+            position.coords.longitude,
+            "Рядом со мной"
+          );
+        },
+        (error) => {
+          useLocationButton.disabled = false;
+          if (requestId !== weatherRequestId) return;
+          const message = error.code === error.PERMISSION_DENIED
+            ? "Доступ к геолокации запрещён."
+            : "Не удалось определить местоположение.";
+          loadDefaultCityWeather(`${message} Загружаем погоду для ${defaultWeatherCity}…`);
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+      );
+    });
+
     updateClock();
     setInterval(updateClock, 1000);
+    loadDefaultCityWeather();
+    setInterval(() => {
+      if (weatherLocation) {
+        loadWeather(weatherLocation.latitude, weatherLocation.longitude, weatherLocation.name);
+      }
+    }, 600000);
   </script>
 </body>
 </html>
